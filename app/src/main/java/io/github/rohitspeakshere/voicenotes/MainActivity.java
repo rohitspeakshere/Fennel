@@ -71,11 +71,11 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams iconSize = new LinearLayout.LayoutParams(dp(29),dp(29));
         iconSize.rightMargin = dp(6);
         top.addView(icon, iconSize);
-        TextView wordmark = label("Fennel", 30, INK);
+        TextView wordmark = label(getString(R.string.app_name), 26, INK);
         wordmark.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         wordmark.setLetterSpacing(-.045f);
-        wordmark.setSingleLine();
-        wordmark.setAutoSizeTextTypeUniformWithConfiguration(16,30,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        wordmark.setMaxLines(2);
+        wordmark.setAutoSizeTextTypeUniformWithConfiguration(16,26,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         wordmark.setMinHeight(dp(48));
         wordmark.setGravity(Gravity.CENTER_VERTICAL);
         half(top, wordmark);
@@ -204,7 +204,7 @@ public final class MainActivity extends Activity {
         }
         if (!voice) {
             new AlertDialog.Builder(this).setTitle("Record this meeting?")
-                    .setMessage("Fennel will use the phone microphone. Confirm everyone agrees to recording and transcription.")
+                    .setMessage("This meeting uses the phone microphone. Confirm everyone agrees to recording and transcription.")
                     .setNegativeButton("Cancel", null).setPositiveButton("Everyone agrees", (d,w) -> permissions()).show();
         } else permissions();
     }
@@ -235,7 +235,7 @@ public final class MainActivity extends Activity {
         if (!voice) { start(-1); return; }
         List<AudioDeviceInfo> devices = Mic.headsets(getSystemService(AudioManager.class));
         if (devices.isEmpty()) {
-            NoteService.notice = "No Bluetooth microphone found. Connect Ear (open) and enable Phone calls in Bluetooth settings.";
+            NoteService.notice = "No Bluetooth microphone found. Connect your earphones and enable Phone calls in Bluetooth settings.";
             render();
         } else if (devices.size() == 1) start(devices.get(0).getId());
         else new AlertDialog.Builder(this).setTitle("Choose your microphone")
@@ -485,7 +485,7 @@ public final class MainActivity extends Activity {
             }), 10);
         }
         Runnable remove = () -> new AlertDialog.Builder(this)
-                .setTitle("Delete this note?").setMessage("This removes the recording and transcript from Fennel.")
+                .setTitle("Delete this note?").setMessage("This removes the recording and transcript from this device.")
                 .setNegativeButton("Keep", null).setPositiveButton("Delete", (d,w) -> {
                     dialog.dismiss();
                     try {
@@ -561,11 +561,11 @@ public final class MainActivity extends Activity {
         }, "audio-export").start();
     }
     private void about() {
-        new AlertDialog.Builder(this).setTitle("Fennel   /   0.1")
+        new AlertDialog.Builder(this).setTitle(getString(R.string.app_name) + "   /   " + BuildConfig.VERSION_NAME)
                 .setMessage("Voice note uses a connected headset. Meeting uses the phone mic for a group. Get permission from everyone before recording. Calls are unsupported.\n\n"
                 + "Keep the phone close. Recording can continue with the screen off. Allow notifications for a quick stop control. Sessions stop after three hours or when storage is low.\n\n"
                 + "English transcription runs offline after you stop. Check names and dates. Files remain private to this app until you share or export them. Uninstalling deletes local notes.\n\n"
-                + "Save WAV exports a file for other apps to import. Essential availability varies. Fennel is an independent project.")
+                + "Share → Save WAV exports a copy for other apps to import. Essential availability varies. This independent community app is unaffiliated with Nothing Technology.")
                 .setPositiveButton("Close", null).setNeutralButton("Licenses", (d,w) -> licenses()).show();
     }
     private void licenses() {

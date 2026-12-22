@@ -38,7 +38,7 @@ public final class NoteService extends Service {
                 new Intent(this, NoteService.class).setAction(processing ? CANCEL : STOP), immutable);
         Notification n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_signal).setContentIntent(show)
-                .setContentTitle(processing ? "Transcribing on this phone" : "Fennel is using the microphone")
+                .setContentTitle(processing ? "Transcribing on this phone" : getString(R.string.mic_notification, getString(R.string.app_name)))
                 .setContentText(processing ? "Audio saved. You can retry later." : "Tap to see the input and timer.")
                 .setOnlyAlertOnce(true).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE)
                 .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -73,7 +73,7 @@ public final class NoteService extends Service {
             foreground(retry);
             worker.execute(() -> session(intent, retry));
         } catch (RuntimeException e) {
-            notice = "Could not start. Keep Fennel open and check microphone permissions.";
+            notice = "Could not start. Keep the app open and check microphone permissions.";
             complete();
         }
         return START_NOT_STICKY;
@@ -81,7 +81,7 @@ public final class NoteService extends Service {
 
     private void session(Intent request, boolean retry) {
         PowerManager.WakeLock power = getSystemService(PowerManager.class)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Fennel:note");
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VoiceNotes:note");
         File wav = null;
         try {
             power.acquire(TimeUnit.HOURS.toMillis(4));
@@ -120,7 +120,7 @@ public final class NoteService extends Service {
                 note("Audio and transcript saved on this phone.");
             }
         } catch (Exception | LinkageError e) {
-            note(wav == null ? "Could not finish saving. Check storage and reopen Fennel."
+            note(wav == null ? "Could not finish saving. Check storage and reopen the app."
                     : "Audio saved. Transcription failed. Open the note to retry.");
         } finally {
             if (power.isHeld()) power.release();

@@ -29,6 +29,9 @@ public class ScreenTest {
     @Test public void startsIdleAndRequiresMeetingConsent() {
         try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
             View content = controller.get().findViewById(android.R.id.content);
+            String name = controller.get().getApplicationInfo().loadLabel(controller.get().getPackageManager()).toString();
+            assertEquals("Noted for Nothing", name);
+            assertNotNull(find(content, name));
             assertNotNull(find(content, "Record voice note"));
             assertNotNull(find(content, "Bluetooth earbud mic"));
             find(content, "Meeting").performClick();

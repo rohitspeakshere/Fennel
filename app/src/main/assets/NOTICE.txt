@@ -1,4 +1,4 @@
-Fennel for Android
+Noted for Nothing for Android
 An independent project. No affiliation with Nothing Technology.
 
 Included under the Apache License, Version 2.0

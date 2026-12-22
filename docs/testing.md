@@ -23,7 +23,7 @@ Copy this into a GitHub issue. A failure is just as useful as a pass.
 ```text
 Headset model and firmware
 Phone model and Android version
-Fennel version
+Noted for Nothing version
 Displayed input and actual microphone heard
 Screen locked / unlocked
 Disconnect behaviour
