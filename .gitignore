@@ -11,3 +11,12 @@ local.properties
 *.m4a
 *.zip
 .DS_Store
+*.mp3
+*.aac
+*.flac
+*.ogg
+*.pcm
+*.part
+*.pending
+*.mp4
+captures/

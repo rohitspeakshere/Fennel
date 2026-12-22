@@ -34,7 +34,7 @@ final class DotClock extends View {
             for (int row = 0; row < 7; row++) {
                 for (int col = 0; col < 5; col++) {
                     if ((MASK[glyph][row] & (16 >> col)) == 0) continue;
-                    paint.setColor(separator ? 0xffdd382a : 0xff1a1a1a);
+                    paint.setColor(separator ? 0xffff594a : 0xfffafaf9);
                     canvas.drawCircle(x + step * (col - (separator ? 1 : 0)),
                             y + step * (row - 3), step * .405f, paint);
                 }

@@ -33,9 +33,13 @@ The phone saves the audio in all three setups. Physical headset testing is still
 3. Wait for **Recording** and check that the input looks right. Say a short sentence, then tap **Stop and save**. The first transcription takes extra time to unpack the offline model.
 4. Open the newest item in **Saved notes**, or tap the magnifying glass to search by transcript or note type. Play the audio, correct the text with **Edit**, or share a copy. Check names, numbers and deadlines.
 
-For a group, switch to **Meeting** and place the phone near the centre of the table. Ask everyone for permission to record and transcribe. The phone microphone is used even with earbuds connected. Start a short trial before the real meeting. Recordings stop after three hours, when storage is low, or if the selected input changes.
+For a group, ask everyone for permission to record and transcribe. Choose **Meeting**, check **Phone microphone**, then tap **Record meeting** and confirm. Wait for the red recording indicator and timer. Place the phone face down near the centre of the table with the mic openings clear. Use a firm surface, test a few seconds from each seat and listen back. The phone microphone is used even with earbuds connected. Start a short trial before the real meeting. Recordings stop after three hours, when storage is low, or if the selected input changes.
 
 **Privacy.** The app has no internet permission. It keeps unencrypted WAV and text files in app-private storage and excludes them from Android backup. Uninstalling clears local notes. Save copies before uninstalling. An app you share with may upload data. Deleting a note here does not remove those copies.
+
+## Why there is no per-minute charge
+
+[Vosk](https://alphacephei.com/vosk/) runs the [English model](https://alphacephei.com/vosk/models) on your own phone. There is no hosted transcription service to pay for. Your phone supplies the computing power, battery and storage. Recording and import are limited to three hours per file, about 115 MB per hour or 346 MB for three hours. Free space, battery and interruptions may shorten a recording. Transcription starts after saving and its duration depends on your phone.
 
 ## Try the Ear (3) case
 
@@ -48,7 +52,7 @@ For a group, switch to **Meeting** and place the phone near the centre of the ta
 
 ## Calls and audio import
 
-Live call recording is unsupported. [Android restricts voice call audio capture](https://developer.android.com/media/platform/sharing-audio-input#voice_call_ordinary_app). If your calling app or recorder offers an audio export and you have permission, save a local copy. In **Voice note**, tap **Import audio → Choose audio**. Try a local M4A, MP3 or 16-bit PCM WAV up to three hours long. Codec and document provider support vary. The app makes a separate mono WAV and transcribes it on the phone. A cloud file provider may download the source file.
+You can hear the other caller because Android sends their voice to the earphones for playback. The Bluetooth microphone carries your own voice back. Connecting the earphones does not give this app access to the caller’s audio. Live call recording is unsupported. [Android restricts voice call audio capture](https://developer.android.com/media/platform/sharing-audio-input#voice_call_ordinary_app). If your calling app or recorder offers an audio export and you have permission, save a local copy. In **Voice note**, tap **Import audio → Choose audio**. Try a local M4A, MP3 or 16-bit PCM WAV up to three hours long. Codec and document provider support vary. The app makes a separate mono WAV and transcribes it on the phone. A cloud file provider may download the source file.
 
 ## Using Essential
 
@@ -61,7 +65,7 @@ Try **Share → Save WAV** with a harmless test sentence. In Essential, look for
 Install JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME or open the repository in Android Studio. From the repository root, run the following on macOS or Linux. Use gradlew.bat on Windows.
 
 ```sh
-./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew checkPrototype
 ```
 
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. A debug build is for testing. Keep the signing key for updates. A build signed with a different key cannot replace the installed app without uninstalling it first.

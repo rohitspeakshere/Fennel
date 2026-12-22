@@ -109,4 +109,16 @@ public class NotesTest {
         assertThrows(IOException.class, () -> converter.write(ByteBuffer.allocate(2), out));
         assertThrows(IOException.class, () -> new AudioImport.Pcm(0, 1));
     }
+
+    @Test public void importStopsAtExactlyThreeHours() throws Exception {
+        assertEquals(115200000L, 3600L * Notes.BYTES_PER_SECOND);
+        assertEquals(345600000L, Notes.LIMIT);
+        var converter = new AudioImport.Pcm(Notes.RATE, 1);
+        converter.written = Notes.LIMIT - 2;
+        var output = new ByteArrayOutputStream();
+        converter.write(ByteBuffer.allocate(2), output);
+        assertEquals(Notes.LIMIT, converter.written);
+        assertThrows(IOException.class, () -> converter.write(ByteBuffer.allocate(2), output));
+        assertEquals(2, output.size());
+    }
 }

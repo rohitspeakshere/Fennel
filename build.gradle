@@ -1,3 +1,9 @@
 plugins {
     id 'com.android.application' version '8.9.2' apply false
 }
+
+tasks.register('checkPrototype') {
+    group = 'verification'
+    description = 'Run Noted for Nothing tests and lint, then assemble the Android test build.'
+    dependsOn ':app:testDebugUnitTest', ':app:lintDebug', ':app:assembleDebug'
+}

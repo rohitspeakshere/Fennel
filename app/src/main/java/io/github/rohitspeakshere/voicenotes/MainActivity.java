@@ -21,8 +21,8 @@ import java.util.*;
 import java.util.List;
 
 public final class MainActivity extends Activity {
-    private static final int INK = 0xff181818, DIM = 0xff616163, PAPER = 0xffeaeaec,
-            SOFT = 0xfff1f1f3, RED = 0xffce2b20, LIGHT = 0xff707074;
+    private static final int INK = 0xff181818, DIM = 0xff616163, PAPER = 0xffF0F0EF,
+            SOFT = 0xfff1f1f3, RED = 0xffD02E21, LIGHT = 0xff707074;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean voice = true, caseTest;
     private LinearLayout options;
@@ -64,19 +64,19 @@ public final class MainActivity extends Activity {
         });
         LinearLayout page = column();
         scroll.addView(page);
-        pad(page, 10, 14);
+        pad(page, 16, 14);
         LinearLayout top = row();
         page.addView(top);
-        pad(top, 10, 2);
+        pad(top, 0, 2);
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.ic_signal);
-        icon.setColorFilter(INK);
+        icon.setColorFilter(RED);
         LinearLayout.LayoutParams iconSize = new LinearLayout.LayoutParams(dp(29),dp(29));
         iconSize.rightMargin = dp(6);
         top.addView(icon, iconSize);
         TextView wordmark = label(getString(R.string.app_name), 26, INK);
         wordmark.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        wordmark.setLetterSpacing(-.045f);
+        wordmark.setLetterSpacing(-.04f);
         wordmark.setMaxLines(2);
         wordmark.setAutoSizeTextTypeUniformWithConfiguration(16,26,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         wordmark.setMinHeight(dp(48));
@@ -89,11 +89,11 @@ public final class MainActivity extends Activity {
         top.addView(tools);
 
         LinearLayout card = column();
-        card.setBackground(shape(Color.WHITE, 30));
-        pad(card, 17, 17);
-        add(page, card, 18);
+        card.setBackground(shape(0xff1B1C1D, 28));
+        pad(card, 14, 15);
+        add(page, card, 13);
         LinearLayout tabs = row();
-        tabs.setBackground(shape(SOFT, 28));
+        tabs.setBackground(shape(0xff303133, 28));
         pad(tabs, 3, 3);
         card.addView(tabs);
         voiceTab = button("Voice note", () -> select(true));
@@ -104,28 +104,29 @@ public final class MainActivity extends Activity {
         status.setLetterSpacing(.08f);
         status.setGravity(Gravity.CENTER);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        add(card, status, 25);
+        add(card, status, 21);
         timer = new DotClock(this);
-        LinearLayout.LayoutParams digits = new LinearLayout.LayoutParams(-1,dp(62));
-        digits.topMargin = dp(12);
+        LinearLayout.LayoutParams digits = new LinearLayout.LayoutParams(-1,dp(69));
+        digits.topMargin = dp(7);
         card.addView(timer,digits);
         meter = new Meter();
-        card.addView(meter, new LinearLayout.LayoutParams(-1, dp(48)));
-        source = label("", 16, INK);
+        card.addView(meter, new LinearLayout.LayoutParams(-1, dp(36)));
+        source = label("", 17, Color.WHITE);
+        source.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         source.setGravity(Gravity.CENTER);
-        add(card, source, 16);
-        hint = label("", 14, DIM);
+        add(card, source, 3);
+        hint = label("", 14, 0xffc3c4c6);
         hint.setGravity(Gravity.CENTER);
         hint.setLineSpacing(dp(2), 1f);
         add(card, hint, 5);
         action = button("Record voice note", this::tap);
         action.setMinHeight(dp(56));
         action.setTextSize(17);
-        add(card, action, 20);
+        add(card, action, 16);
         LinearLayout bottom = row();
         pad(bottom, 14, 5);
-        half(bottom, mono("ON DEVICE", 11, DIM));
-        bottom.addView(mono("ENGLISH", 11, DIM));
+        half(bottom, mono("OFFLINE  /  ENGLISH", 11, DIM));
+        bottom.addView(mono("3 HOUR LIMIT", 11, DIM));
         add(page,bottom,4);
         notice = label("", 15, INK);
         notice.setBackground(shape(Color.WHITE, 16));
@@ -135,16 +136,22 @@ public final class MainActivity extends Activity {
         help = button("Open Bluetooth settings", () -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         add(page, help, 8);
         options = row();
-        options.setBackground(shape(Color.WHITE, 24));
-        pad(options, 4, 3);
+        pad(options, 0, 0);
         TextView test = button("Ear (3) case", this::caseGuide);
         TextView file = button("Import audio", this::importAudio);
         test.setBackground(pressable(Color.WHITE));
         file.setBackground(pressable(Color.WHITE));
+        test.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_case, 0, 0, 0);
+        file.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_import, 0, 0, 0);
+        for (TextView item : new TextView[] {test, file}) {
+            item.setCompoundDrawablePadding(dp(7));
+            item.setTextSize(14);
+            pad(item,13,9);
+        }
         half(options, test);
         View divider = new View(this);
         divider.setBackgroundColor(PAPER);
-        options.addView(divider, new LinearLayout.LayoutParams(dp(1), dp(22)));
+        options.addView(divider, new LinearLayout.LayoutParams(dp(10), dp(22)));
         half(options, file);
         add(page, options, 4);
         guidance = label("1   Say “earbuds” with the case at arm’s length.\n\n"
@@ -155,9 +162,8 @@ public final class MainActivity extends Activity {
         guidance.setBackground(shape(Color.WHITE, 24));
         add(page, guidance, 6);
         library = column();
-        library.setBackground(shape(Color.WHITE, 30));
-        pad(library,21,20);
-        add(page,library,10);
+        pad(library,0,0);
+        add(page,library,21);
         setContentView(scroll);
         render();
     }
@@ -186,18 +192,18 @@ public final class MainActivity extends Activity {
             tools.setVisibility(idle ? View.VISIBLE : View.INVISIBLE);
             voiceTab.setEnabled(idle);
             roomTab.setEnabled(idle);
-            voiceTab.setBackground(shape(voice ? Color.WHITE : SOFT, 24));
-            roomTab.setBackground(shape(voice ? SOFT : Color.WHITE, 24));
+            voiceTab.setBackground(shape(voice ? Color.WHITE : 0xff303133, 24));
+            roomTab.setBackground(shape(voice ? 0xff303133 : Color.WHITE, 24));
 
-            int bg = processing ? SOFT : (now == NoteService.RECORDING ? RED : INK);
+            int bg = now == NoteService.RECORDING ? RED : Color.WHITE;
             action.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33888888), shape(bg, 40), null));
-            action.setTextColor(processing ? INK : Color.WHITE);
-            status.setTextColor(now == NoteService.RECORDING ? RED : DIM);
-            meter.setVisibility(idle ? View.GONE : View.VISIBLE);
+            action.setTextColor(now == NoteService.RECORDING ? Color.WHITE : INK);
+            status.setTextColor(now == NoteService.RECORDING ? 0xffff7868 : 0xffc4c5c8);
+            meter.setVisibility(View.VISIBLE);
             action.setCompoundDrawablesRelativeWithIntrinsicBounds(idle ? R.drawable.ic_record : 0, 0, idle ? R.drawable.ic_space : 0, 0);
             pad(action,23,10);
-            voiceTab.setTextColor(voice ? INK : DIM);
-            roomTab.setTextColor(voice ? DIM : INK);
+            voiceTab.setTextColor(voice ? INK : 0xffe6e6e6);
+            roomTab.setTextColor(voice ? 0xffe6e6e6 : INK);
             status.setText(importing ? "IMPORTING AUDIO" : idle ? "READY" : processing ? "TRANSCRIBING" :
                     now == NoteService.RECORDING ? "●  RECORDING" : "CHECKING INPUT");
             action.setText(idle ? (voice ? "Record voice note" : "Record meeting") :
@@ -205,10 +211,10 @@ public final class MainActivity extends Activity {
             hint.setText(importing ? "Preparing a local copy for transcription."
                     : testing ? "Case test  ·  Physical mic unconfirmed"
                     : processing ? "Your audio is saved. You can cancel and retry transcription later."
-                    : now == NoteService.RECORDING ? "You can lock your screen while recording."
+                    : now == NoteService.RECORDING ? (voice ? "You can lock the screen." : "Face down is fine. Keep the mics clear.")
                     : !idle ? "Wait for the recording indicator."
-                    : voice ? "Use your earbuds to capture a thought."
-                    : "Put your phone in the middle of the table.");
+                    : voice ? "For your voice, outside of calls."
+                    : "Start first. Then place the phone face down.");
             if (idle) reload();
             voiceTab.setSelected(voice);
             roomTab.setSelected(!voice);
@@ -235,7 +241,7 @@ public final class MainActivity extends Activity {
         caseTest = false;
         if (!voice) {
             new AlertDialog.Builder(this).setTitle("Record this meeting?")
-                    .setMessage("This meeting uses the phone microphone. Confirm everyone agrees to recording and transcription.")
+                    .setMessage("Ask everyone before recording and transcribing. Once the timer starts, place the phone face down near the middle of the table. Keep its microphones clear.")
                     .setNegativeButton("Cancel", null).setPositiveButton("Everyone agrees", (d,w) -> permissions()).show();
         } else permissions();
     }
@@ -322,12 +328,18 @@ public final class MainActivity extends Activity {
         library.removeAllViews();
         List<File> files = notes.list();
         LinearLayout head = row();
-        half(head, label("Saved notes", 22, INK));
+        TextView saved = label("Saved notes", 23, INK);
+        saved.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        saved.setLetterSpacing(-.035f);
+        half(head, saved);
+        pad(head, 5, 0);
         head.addView(mono(String.format(Locale.ROOT,"%02d", files.size()), 14, DIM));
         library.addView(head);
         if (files.isEmpty()) {
-            add(library, label("No notes yet", 17, INK), 24);
-            add(library, label("After you record, tap a note here to listen or edit the transcript.", 15, DIM), 5);
+            TextView empty = label("Your recordings and transcripts will appear here.", 15, DIM);
+            empty.setBackground(shape(Color.WHITE,20));
+            pad(empty,18,20);
+            add(library,empty,12);
             return;
         }
         String previous = "";
@@ -338,7 +350,9 @@ public final class MainActivity extends Activity {
             String group = day.equals(today) ? "Today" : day.equals(today.minusDays(1)) ? "Yesterday"
                     : DateFormat.getDateInstance(DateFormat.MEDIUM).format(date);
             if (!previous.equals(group)) {
-                add(library, label(group, 14, DIM), 19);
+                TextView dayLabel = mono(group.toUpperCase(Locale.getDefault()), 11, DIM);
+                pad(dayLabel,6,0);
+                add(library,dayLabel,13);
                 previous = group;
             }
             addNote(library, file, null);
@@ -347,7 +361,7 @@ public final class MainActivity extends Activity {
     private void addNote(LinearLayout parent, File f, Dialog search) {
         LinearLayout box = column();
         box.setBackground(pressable(Color.WHITE));
-        pad(box,0,12);
+        pad(box,17,15);
         String title = Notes.title(f);
         if (Notes.text(f).isFile()) {
             try (BufferedReader in = new BufferedReader(new FileReader(Notes.text(f)))) {
@@ -357,6 +371,7 @@ public final class MainActivity extends Activity {
             } catch (IOException ignored) { /* Fall back to the mode name. */ }
         }
         TextView name = label(title, 17, INK);
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         box.addView(name);
@@ -365,7 +380,7 @@ public final class MainActivity extends Activity {
         TextView type = mono(Notes.title(f).toUpperCase(Locale.ROOT), 11, DIM);
         type.setBackground(shape(SOFT,5));
         pad(type,6,3);
-        meta.addView(label(when + "  ·  " + Notes.duration(f) + "     ",13,DIM));
+        half(meta, label(when + "  ·  " + Notes.duration(f),13,DIM));
         meta.addView(type);
         add(box,meta,6);
         box.setOnClickListener(v -> {
@@ -374,7 +389,7 @@ public final class MainActivity extends Activity {
                 detail(f);
             } else toast("Finish the current session first.");
         });
-        parent.addView(box);
+        add(parent,box,8);
     }
 
     private void search() {
@@ -466,20 +481,21 @@ public final class MainActivity extends Activity {
         playButton = play;
         SeekBar scrub = new SeekBar(this);
         LinearLayout playback = row();
-        playback.setBackground(shape(SOFT,36));
+        playback.setBackground(shape(INK,36));
         pad(playback,5,5);
-        play.setBackground(shape(INK,26));
+        play.setBackground(shape(RED,26));
         play.setTextColor(Color.WHITE);
         play.setMinWidth(dp(68));
         playback.addView(play);
         scrub.setProgressTintList(android.content.res.ColorStateList.valueOf(RED));
         scrub.setThumbTintList(android.content.res.ColorStateList.valueOf(RED));
+        scrub.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff88898b));
         scrub.setEnabled(false);
         half(playback, scrub);
-        TextView elapsed = mono("00:00", 13, DIM);
+        TextView elapsed = mono("00:00", 13, Color.WHITE);
         pad(elapsed, 9, 0);
         playback.addView(elapsed);
-        add(page,playback,18);
+        add(page,playback,24);
         page.addView(scroll, new LinearLayout.LayoutParams(-1,0,1));
         play.setOnClickListener(v -> {
             try {
@@ -521,11 +537,11 @@ public final class MainActivity extends Activity {
         LinearLayout commands = row();
         add(page, commands, 12);
         add(body, mono("TRANSCRIPT   /   ENGLISH", 12, DIM), 26);
-        TextView text = label(content, 18, INK);
+        TextView text = label(content, 21, INK);
         if (hasText) {
 
             text.setTextIsSelectable(true);
-            text.setLineSpacing(dp(4), 1f);
+            text.setLineSpacing(dp(6), 1f);
             add(body, text, 10);
             half(commands, button("Edit", () -> edit(wav, text)));
             commands.addView(new Space(this), dp(8), 1);
@@ -624,9 +640,9 @@ public final class MainActivity extends Activity {
     }
     private void about() {
         new AlertDialog.Builder(this).setTitle(getString(R.string.app_name) + "   /   " + BuildConfig.VERSION_NAME)
-                .setMessage("Voice note uses a connected headset. Meeting uses the phone mic for a group. Get permission from everyone before recording. Calls are unsupported.\n\n"
-                + "Keep the phone close. Recording can continue with the screen off. Allow notifications for a quick stop control. Sessions stop after three hours or when storage is low.\n\n"
-                + "English transcription runs offline after you stop. Check names and dates. Files remain private to this app until you share or export them. Uninstalling deletes local notes.\n\n"
+                .setMessage("Voice note uses your Bluetooth mic. During calls you hear the other person through your earphones, but Android does not give this app their audio. Import an authorised recording instead.\n\n"
+                + "For a meeting, get permission first. Start recording, check the timer and place the phone face down with its mics clear. Allow notifications to stop from the lock screen. Record or import up to 3 hours at a time, about 115 MB per hour.\n\n"
+                + "Vosk transcribes English offline after you stop. No per-minute fees. Your phone supplies the storage and battery. Check names and dates. Files remain private to this app until you share or export them. Uninstalling deletes local notes.\n\n"
                 + "Share → Save WAV exports a copy for other apps to import. Essential availability varies. This independent community app is unaffiliated with Nothing Technology.")
                 .setPositiveButton("Close", null).setNeutralButton("Licenses", (d,w) -> licenses()).show();
     }
@@ -728,7 +744,7 @@ public final class MainActivity extends Activity {
     }
     private final class Meter extends View {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final float[] samples = new float[45];
+        final float[] samples = new float[57];
         Meter() { super(MainActivity.this); }
         void push(float value, boolean reset) {
             if (reset) Arrays.fill(samples, 0);
@@ -743,8 +759,9 @@ public final class MainActivity extends Activity {
             for (int i = 0; i < samples.length; i++) {
                 boolean done = phase == NoteService.PROCESSING && (i + 1) * 100 <= samples.length * NoteService.progress;
                 float h = done ? dp(9) : samples[i] * (getHeight()*.44f) + .5f;
+                if (phase == NoteService.IDLE) h = i % 7 == 0 ? dp(3) : dp(1);
                 float x = (i+.5f)*spacing;
-                paint.setColor(done || samples[i] > .01f ? RED : 0xffc0c0c2);
+                paint.setColor(done || samples[i] > .01f ? 0xffff6354 : 0xff626467);
                 canvas.drawLine(x,getHeight()/2f-h,x,getHeight()/2f+h,paint);
             }
         }

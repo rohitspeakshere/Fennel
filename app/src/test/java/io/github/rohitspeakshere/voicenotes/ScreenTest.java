@@ -100,4 +100,30 @@ public class ScreenTest {
             assertFalse(service.hasExtra("device"));
         }
     }
+
+    @Test public void meetingSurvivesActivityPauseAndRecreation() {
+        try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View page = controller.get().findViewById(android.R.id.content);
+            find(page, "Meeting").performClick();
+            assertNotNull(find(page, "face down"));
+            NoteService.state = NoteService.RECORDING;
+            NoteService.isVoice = false;
+            NoteService.source = "Phone microphone";
+            NoteService.seconds = 67;
+            controller.pause().stop().restart().start().resume();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            controller.recreate();
+            page = controller.get().findViewById(android.R.id.content);
+            assertNotNull(find(page, "Stop and save"));
+            assertNotNull(find(page, "Phone microphone"));
+            assertNotNull(find(page, "Keep the mics clear"));
+            assertFalse(find(page, "Voice note").isEnabled());
+            assertEquals(NoteService.RECORDING, NoteService.state);
+        } finally {
+            NoteService.state = NoteService.IDLE;
+            NoteService.isVoice = true;
+            NoteService.source = "";
+            NoteService.seconds = 0;
+        }
+    }
 }

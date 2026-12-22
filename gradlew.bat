@@ -19,7 +19,8 @@
 @if "%DEBUG%"=="" @echo off
 @rem ##########################################################################
 @rem
-@rem  Gradle startup script for Windows
+@rem  Noted for Nothing  |  Windows build
+@rem Run gradlew.bat checkPrototype with JDK 17 and Android SDK 35.
 @rem
 @rem ##########################################################################
 

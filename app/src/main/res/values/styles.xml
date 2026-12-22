@@ -2,10 +2,10 @@
     <style name="Theme.VoiceNotes" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#BB3424</item>
-        <item name="android:windowBackground">#EAEAEC</item>
+        <item name="android:windowBackground">#F0F0EF</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:navigationBarColor">#EAEAEC</item>
-        <item name="android:statusBarColor">#EAEAEC</item>
+        <item name="android:navigationBarColor">#F0F0EF</item>
+        <item name="android:statusBarColor">#F0F0EF</item>
     </style>
 </resources>
