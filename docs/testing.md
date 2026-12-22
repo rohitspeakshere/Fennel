@@ -13,8 +13,12 @@ Use a quiet room and a made-up sentence. Keep other people out of the recording 
 ## Room and case
 
 - Repeat in **Meeting** mode with the phone on the table and earbuds connected. Compare a near and a distant voice. Check the app reports the phone microphone.
-- On Ear (3) only, try holding TALK during a voice note, with phone, case and buds separated. Compare speech near each device. Record whether a switch can be heard. A Bluetooth route name alone cannot establish which physical mic is active.
+- For Ear (3), choose **Voice note → Ear (3) case → Start test**. Separate the phone, case and earbuds. Speak before and after double-pressing TALK, then press once to unlock. Move the case closer and farther from your mouth while speaking. Save the test, listen back and check the transcript. Report whether the change is audible. A Bluetooth route name alone cannot establish which physical mic is active.
 - For Essential, export a test WAV. Note separately whether sign-in works without Ear (note), whether file import exists and whether transcription succeeds. Skip any step that requests pairing hardware you don't have.
+
+## Import
+
+Choose **Voice note → Import audio**. Use a file you own with a known phrase. Try a local 16-bit PCM WAV, an M4A and an MP3. Compare duration and playback before judging the transcript. Verify that cancelling file selection creates no note and that cancelling transcription leaves the audio available for retry.
 
 ## Report
 

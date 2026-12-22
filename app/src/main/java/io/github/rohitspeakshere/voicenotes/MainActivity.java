@@ -24,7 +24,9 @@ public final class MainActivity extends Activity {
     private static final int INK = 0xff181818, DIM = 0xff616163, PAPER = 0xffeaeaec,
             SOFT = 0xfff1f1f3, RED = 0xffce2b20, LIGHT = 0xff707074;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean voice = true;
+    private boolean voice = true, caseTest;
+    private LinearLayout options;
+    private TextView guidance;
     private int phase = -1, revision = -1;
     private Notes notes;
     private DotClock timer;
@@ -48,6 +50,7 @@ public final class MainActivity extends Activity {
         if (saved == null && NoteService.state != NoteService.IDLE) voice = NoteService.isVoice;
         if (saved != null) {
             voice = saved.getBoolean("voice", true);
+            caseTest = saved.getBoolean("caseTest");
             exportFile = saved.getString("export");
         }
         ScrollView scroll = new ScrollView(this);
@@ -131,10 +134,30 @@ public final class MainActivity extends Activity {
         add(page, notice, 12);
         help = button("Open Bluetooth settings", () -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         add(page, help, 8);
+        options = row();
+        options.setBackground(shape(Color.WHITE, 24));
+        pad(options, 4, 3);
+        TextView test = button("Ear (3) case", this::caseGuide);
+        TextView file = button("Import audio", this::importAudio);
+        test.setBackground(pressable(Color.WHITE));
+        file.setBackground(pressable(Color.WHITE));
+        half(options, test);
+        View divider = new View(this);
+        divider.setBackgroundColor(PAPER);
+        options.addView(divider, new LinearLayout.LayoutParams(dp(1), dp(22)));
+        half(options, file);
+        add(page, options, 4);
+        guidance = label("1   Say “earbuds” with the case at arm’s length.\n\n"
+                + "2   Double-press TALK. Bring the case close and say “case”. Press once to unlock.\n\n"
+                + "3   Stop and save. Listen for a change in sound. Android may show the same headset for both mics.", 16, INK);
+        pad(guidance, 21, 19);
+        guidance.setLineSpacing(dp(2), 1);
+        guidance.setBackground(shape(Color.WHITE, 24));
+        add(page, guidance, 6);
         library = column();
         library.setBackground(shape(Color.WHITE, 30));
         pad(library,21,20);
-        add(page,library,5);
+        add(page,library,10);
         setContentView(scroll);
         render();
     }
@@ -142,6 +165,7 @@ public final class MainActivity extends Activity {
     private void select(boolean isVoice) {
         if (NoteService.state != NoteService.IDLE || busy) return;
         voice = isVoice;
+        caseTest = false;
         NoteService.notice = "";
         phase = -1;
         render();
@@ -149,11 +173,15 @@ public final class MainActivity extends Activity {
     private void render() {
         int now = NoteService.state;
         boolean idle = now == NoteService.IDLE, processing = now == NoteService.PROCESSING;
+        boolean importing = now == NoteService.IMPORTING;
+        boolean testing = now == NoteService.RECORDING && NoteService.caseTest;
         boolean changed = phase != now || revision != NoteService.revision;
         if (changed) {
             phase = now;
             revision = NoteService.revision;
             busy = false;
+            options.setVisibility(idle && voice ? View.VISIBLE : View.GONE);
+            guidance.setVisibility(testing ? View.VISIBLE : View.GONE);
             library.setVisibility(idle ? View.VISIBLE : View.GONE);
             tools.setVisibility(idle ? View.VISIBLE : View.INVISIBLE);
             voiceTab.setEnabled(idle);
@@ -170,11 +198,13 @@ public final class MainActivity extends Activity {
             pad(action,23,10);
             voiceTab.setTextColor(voice ? INK : DIM);
             roomTab.setTextColor(voice ? DIM : INK);
-            status.setText(idle ? "READY" : processing ? "TRANSCRIBING" :
+            status.setText(importing ? "IMPORTING AUDIO" : idle ? "READY" : processing ? "TRANSCRIBING" :
                     now == NoteService.RECORDING ? "●  RECORDING" : "CHECKING INPUT");
             action.setText(idle ? (voice ? "Record voice note" : "Record meeting") :
                     processing ? "Transcribe later" : now == NoteService.RECORDING ? "Stop and save" : "Cancel");
-            hint.setText(processing ? "Your audio is saved. You can cancel and retry transcription later."
+            hint.setText(importing ? "Preparing a local copy for transcription."
+                    : testing ? "Case test  ·  Physical mic unconfirmed"
+                    : processing ? "Your audio is saved. You can cancel and retry transcription later."
                     : now == NoteService.RECORDING ? "You can lock your screen while recording."
                     : !idle ? "Wait for the recording indicator."
                     : voice ? "Use your earbuds to capture a thought."
@@ -188,10 +218,10 @@ public final class MainActivity extends Activity {
         if (idle && !NoteService.notice.contentEquals(notice.getText())) notice.setText(NoteService.notice);
         help.setVisibility(idle && voice && NoteService.notice.contains("Bluetooth") ? View.VISIBLE : View.GONE);
         notice.setVisibility(idle && !NoteService.notice.isEmpty() ? View.VISIBLE : View.GONE);
-        source.setText(idle ? (voice ? "Bluetooth earbud mic" : "Phone microphone")
+        source.setText(importing ? "Decoding audio" : idle ? (voice ? "Bluetooth earbud mic" : "Phone microphone")
                 : processing ? "English  ·  On this device"
                 : now == NoteService.PREPARING ? "Getting ready…" : NoteService.source);
-        timer.show(idle ? "00:00" : processing ? NoteService.progress + "%" : Notes.time(NoteService.seconds));
+        timer.show(idle ? "00:00" : processing || importing ? NoteService.progress + "%" : Notes.time(NoteService.seconds));
         if (changed || !idle) meter.push(now == NoteService.RECORDING ? NoteService.level : 0, changed);
     }
     private void tap() {
@@ -199,14 +229,35 @@ public final class MainActivity extends Activity {
         int s = NoteService.state;
         if (s != NoteService.IDLE) {
             send(new Intent(this, NoteService.class)
-                    .setAction(s == NoteService.PROCESSING ? NoteService.CANCEL : NoteService.STOP), false);
+                    .setAction(s == NoteService.PROCESSING || s == NoteService.IMPORTING ? NoteService.CANCEL : NoteService.STOP), false);
             return;
         }
+        caseTest = false;
         if (!voice) {
             new AlertDialog.Builder(this).setTitle("Record this meeting?")
                     .setMessage("This meeting uses the phone microphone. Confirm everyone agrees to recording and transcription.")
                     .setNegativeButton("Cancel", null).setPositiveButton("Everyone agrees", (d,w) -> permissions()).show();
         } else permissions();
+    }
+    private void caseGuide() {
+        if (busy || !voice || NoteService.state != NoteService.IDLE) return;
+        new AlertDialog.Builder(this).setTitle("Ear (3) case test")
+                .setMessage("Connect Ear (3) and leave the buds out of the case. Use your own voice in a quiet room.\n\n"
+                + "After Recording appears, double-press TALK to try locking the case mic. Press once to unlock. This gesture is documented for calls. It may not switch here.\n\n"
+                + "The app transcribes the Bluetooth audio it receives. Play it back to compare the mics.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Start test", (d,w) -> { caseTest = true; permissions(); }).show();
+    }
+    private void importAudio() {
+        if (busy || NoteService.state != NoteService.IDLE) return;
+        new AlertDialog.Builder(this).setTitle("Import and transcribe")
+                .setMessage("Choose an audio file you have permission to use. Try a local M4A, MP3 or WAV up to three hours long. This app saves its own audio copy and transcribes English offline.")
+                .setNegativeButton("Cancel", null).setPositiveButton("Choose audio", (d,w) -> {
+                    try {
+                        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), 12);
+                    } catch (ActivityNotFoundException e) { toast("No file picker is available."); }
+                }).show();
     }
     private boolean granted(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
     private void permissions() {
@@ -243,7 +294,8 @@ public final class MainActivity extends Activity {
                         (d,w) -> start(devices.get(w).getId())).show();
     }
     private void start(int device) {
-        send(new Intent(this, NoteService.class).setAction(NoteService.START).putExtra("device", device), true);
+        send(new Intent(this, NoteService.class).setAction(NoteService.START).putExtra("device", device)
+                .putExtra("caseTest", device >= 0 && caseTest), true);
     }
     private void send(Intent i, boolean start) {
         busy = true;
@@ -547,7 +599,17 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request != 11 || result != RESULT_OK || data == null || data.getData() == null) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (request == 12 && !busy && NoteService.state == NoteService.IDLE) {
+            if (!ContentResolver.SCHEME_CONTENT.equals(data.getData().getScheme())) {
+                toast("Select an audio document from your phone.");
+                return;
+            }
+            send(new Intent(this, NoteService.class).setAction(NoteService.IMPORT)
+                    .setData(data.getData()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), true);
+            return;
+        }
+        if (request != 11) return;
         File f = notes.lookup(exportFile);
         if (f == null) { toast("Audio unavailable."); return; }
         Uri uri = data.getData();
@@ -583,6 +645,7 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         out.putBoolean("voice", voice);
         out.putString("export", exportFile);
+        out.putBoolean("caseTest", caseTest);
     }
     @Override protected void onResume() {
         super.onResume();

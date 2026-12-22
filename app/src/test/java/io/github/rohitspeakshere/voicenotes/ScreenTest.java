@@ -59,4 +59,45 @@ public class ScreenTest {
             NoteService.notice = "";
         }
     }
+
+    @Test public void caseTestRequiresConfirmationAndBluetooth() {
+        var app = org.robolectric.RuntimeEnvironment.getApplication();
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(
+                android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.BLUETOOTH_CONNECT,
+                android.Manifest.permission.POST_NOTIFICATIONS);
+        try (var activity = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View page = activity.get().findViewById(android.R.id.content);
+            find(page, "Ear (3) case").performClick();
+            AlertDialog ask = ShadowAlertDialog.getLatestAlertDialog();
+            assertTrue(ask.isShowing());
+            assertEquals(NoteService.IDLE, NoteService.state);
+            ask.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertNotNull(find(page, "No Bluetooth microphone found"));
+            assertNull(org.robolectric.Shadows.shadowOf(app).getNextStartedService());
+            find(page, "Meeting").performClick();
+            assertFalse(find(page, "Ear (3) case").isShown());
+        } finally { NoteService.notice = ""; }
+    }
+
+    @Test public void importUsesAnAudioDocumentAndNoMic() {
+        try (var activity = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View page = activity.get().findViewById(android.R.id.content);
+            find(page, "Import audio").performClick();
+            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            var shadow = org.robolectric.Shadows.shadowOf(activity.get());
+            var pick = shadow.getNextStartedActivityForResult();
+            assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT, pick.intent.getAction());
+            assertEquals("audio/*", pick.intent.getType());
+            assertEquals(NoteService.IDLE, NoteService.state);
+            android.net.Uri uri = android.net.Uri.parse("content://documents/test");
+            activity.get().onActivityResult(pick.requestCode, -1, new android.content.Intent().setData(uri));
+            var service = org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication())
+                    .getNextStartedService();
+            assertEquals(NoteService.IMPORT, service.getAction());
+            assertEquals(uri, service.getData());
+            assertFalse(service.hasExtra("device"));
+        }
+    }
 }

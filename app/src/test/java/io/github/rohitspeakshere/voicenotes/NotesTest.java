@@ -72,4 +72,41 @@ public class NotesTest {
                 new File(temp.getRoot(), "model")));
         assertFalse(new File(temp.getRoot(), "outside").exists());
     }
+
+    @Test public void importedAndCaseNotesKeepDistinctLabels() throws Exception {
+        File incomplete = new File(notes.folder, "import-1700000000000.pending");
+        assertTrue(incomplete.createNewFile());
+        assertEquals(0, notes.recover());
+        assertFalse(incomplete.exists());
+        File test = Notes.finish(part("case-1700000000001", 48000));
+        File file = Notes.finish(part("import-1700000000002", 32000));
+        assertEquals("Case test", Notes.title(notes.lookup(test.getName())));
+        assertEquals("Imported audio", Notes.title(notes.lookup(file.getName())));
+        assertEquals(2, notes.list().size());
+    }
+
+    @Test public void convertsStereoTo16kAcrossChunkBoundaries() throws Exception {
+        for (int hz : new int[] {8000, 16000, 44100, 48000}) {
+            var converter = new AudioImport.Pcm(hz, 2);
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            for (int pos = 0; pos < hz; pos += 71) {
+                ByteBuffer bytes = ByteBuffer.allocate(Math.min(71, hz - pos) * 4).order(ByteOrder.LITTLE_ENDIAN);
+                while (bytes.hasRemaining()) bytes.putShort((short)10000).putShort((short)-20000);
+                bytes.flip();
+                converter.write(bytes, output);
+            }
+            assertEquals(Notes.BYTES_PER_SECOND, output.size());
+            ByteBuffer samples = ByteBuffer.wrap(output.toByteArray()).order(ByteOrder.LITTLE_ENDIAN);
+            while (samples.hasRemaining()) assertEquals(-5000, samples.getShort());
+        }
+    }
+
+    @Test public void rejectsIncompleteSamplesAndOversizeInput() throws Exception {
+        var converter = new AudioImport.Pcm(16000, 1);
+        var out = new ByteArrayOutputStream();
+        assertThrows(IOException.class, () -> converter.write(ByteBuffer.allocate(1), out));
+        converter.written = Notes.LIMIT;
+        assertThrows(IOException.class, () -> converter.write(ByteBuffer.allocate(2), out));
+        assertThrows(IOException.class, () -> new AudioImport.Pcm(0, 1));
+    }
 }

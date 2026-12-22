@@ -21,7 +21,7 @@ final class Notes {
         return new File(folder, name + ".part");
     }
     File lookup(String name) {
-        if (name == null || !name.matches("(voice|room)-[0-9]{13}\\.wav")) return null;
+        if (name == null || !name.matches("(voice|room|import|case)-[0-9]{13}\\.wav")) return null;
         File file = new File(folder, name);
         return file.isFile() ? file : null;
     }
@@ -37,6 +37,8 @@ final class Notes {
         return Long.parseLong(name.substring(name.indexOf('-') + 1, name.indexOf('.')));
     }
     static String title(File f) {
+        if (f.getName().startsWith("case-")) return "Case test";
+        if (f.getName().startsWith("import-")) return "Imported audio";
         return f.getName().startsWith("voice-") ? "Voice note" : "Meeting";
     }
     static String time(long seconds) {
@@ -79,6 +81,12 @@ final class Notes {
     }
     // Only run on cold process startup, before a recording can start.
     int recover() {
+        // Imported clips are reusable from their source. Never recover incomplete decodes.
+        File[] pending = folder.listFiles(f -> f.getName().matches("import-[0-9]{13}[.]pending"));
+        if (pending != null) for (File partial : pending) {
+            try { Files.deleteIfExists(partial.toPath()); }
+            catch (IOException ignored) { /* Try again next launch. */ }
+        }
         int count = 0;
         File[] parts = folder.listFiles(f -> f.getName().endsWith(".part"));
         if (parts != null) for (File part : parts) {

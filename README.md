@@ -1,9 +1,12 @@
 # Noted for Nothing
 
-Record a thought through your Bluetooth earbuds or put your Android phone on the table to capture a conversation. Noted for Nothing saves the audio and turns it into editable English text on your phone. No account, server or subscription.
+The demo moves to Friday. Maya is sending the slides. You’re halfway out the door and your phone is in your pocket.
 
-**Early Android prototype · Android 12 or newer · MIT**  
-Inspired by Nothing. Voice notes can use compatible Bluetooth microphones from any brand. Physical headset testing is still pending. This independent, community-built app is unaffiliated with Nothing Technology or other apps named Noted.
+**Say it now. Find it later.** Open Noted for Nothing, tap **Record voice note** and put your phone away. Speak through your Nothing earphones. After you stop, your phone turns the recording into a searchable English note. Play it back, correct a name or share the text.
+
+We built this voice-first notebook for the Nothing community, starting with the earphones we already wear. It’s an independent fan project with no affiliation with Nothing Technology or other apps called Noted. No account, server or subscription is required.
+
+**Android 12+ · Offline English transcription · MIT · Early test build**
 
 <p>
   <img src="docs/voice.png" width="245" alt="Voice note screen with the Bluetooth earbud microphone selected">
@@ -13,9 +16,19 @@ Inspired by Nothing. Voice notes can use compatible Bluetooth microphones from a
 
 *Android views rendered in a simulated phone layout with sample notes.*
 
+## Three ways to capture a thought
+
+| Where you are | What to use | What records |
+|---|---|---|
+| On your way out | **Voice note** | Your connected Bluetooth earphones send your voice to the phone. |
+| Around a table | **Meeting** | The phone records the room. You can take the earphones off. |
+| Trying the Ear (3) case | **Voice note → Ear (3) case** | The app records the Bluetooth input. Switching to the case mic with TALK is experimental. |
+
+The phone saves the audio in all three setups. Physical headset testing is still pending. Start with a short test and get permission before recording or transcribing others.
+
 ## Your first note
 
-1. Pair your Bluetooth earphones in Android Bluetooth settings. Keep **Phone calls** enabled for the headset so Android can use its microphone.
+1. Pair your Nothing earphones in Android Bluetooth settings. Keep **Phone calls** enabled for the headset so Android can use its microphone.
 2. Open Noted for Nothing and tap **Record voice note**. Allow Microphone and Nearby devices. Allow notifications if you want to stop from the lock screen.
 3. Wait for **Recording** and check that the input looks right. Say a short sentence, then tap **Stop and save**. The first transcription takes extra time to unpack the offline model.
 4. Open the newest item in **Saved notes**, or tap the magnifying glass to search by transcript or note type. Play the audio, correct the text with **Edit**, or share a copy. Check names, numbers and deadlines.
@@ -24,23 +37,24 @@ For a group, switch to **Meeting** and place the phone near the centre of the ta
 
 **Privacy.** The app has no internet permission. It keeps unencrypted WAV and text files in app-private storage and excludes them from Android backup. Uninstalling clears local notes. Save copies before uninstalling. An app you share with may upload data. Deleting a note here does not remove those copies.
 
-## Which earphones can I use?
+## Try the Ear (3) case
 
-There is no manufacturer check. A headset needs to appear as a communication device and provide microphone input through Bluetooth hands-free audio (SCO) or LE Audio. Music playback alone does not establish microphone support. The current voice note mode does not select wired or USB microphones.
+1. Connect Ear (3) and leave the buds out of the case. Choose **Voice note → Ear (3) case → Start test**. Wait for **Recording**.
+2. Hold the case at arm’s length and say “earbuds”. Double-press **TALK** and speak close to the case. Say “case”. Press once to unlock.
+3. Tap **Stop and save**. Open the **Case test** note and listen for a change. A transcript alone cannot identify the physical microphone. The app transcribes whatever audio reaches it through the selected Bluetooth connection.
+4. If the switch works, try a short tabletop recording with permission. Have each person speak in turn. Compare it with **Meeting** on the phone before using it for a real conversation.
 
-| Setup | What to try |
-|---|---|
-| Bluetooth earphones from any brand, including Nothing | Wear them and record a sentence a few steps away from your phone. Check the input, listen back and try a second note with the screen locked. Each phone and headset combination needs testing. |
-| Android phone with or without earphones | Choose **Meeting** and place the phone near the speakers. Check both near and distant voices. |
-| [Nothing Ear (3) case](https://support.nothing.tech/hc/en-us/articles/38937982288913-What-can-the-TALK-button-on-the-Ear-3-charging-case-be-used-for) | Nothing documents TALK for calls. This app cannot select or identify the case mic directly. Whether TALK can switch it during a voice note is unverified. |
+[Nothing’s TALK guide](https://support.nothing.tech/hc/en-us/articles/38937982288913-What-can-the-TALK-button-on-the-Ear-3-charging-case-be-used-for) describes double-press lock during calls. Holding TALK outside a call can open Essential Space on supported Nothing phones or the assistant on other phones. This app cannot directly select or detect the case mic, remap TALK or start recording from the case alone. Stay within Bluetooth range.
 
-Start from the app and stay in Bluetooth range. The app does not remap earbud gestures or turn a charging case into a standalone recorder. There is no capture of both sides of cellular calls, Meet or Zoom, speaker identification or automatic summary.
+## Calls and audio import
+
+Live call recording is unsupported. [Android restricts voice call audio capture](https://developer.android.com/media/platform/sharing-audio-input#voice_call_ordinary_app). If your calling app or recorder offers an audio export and you have permission, save a local copy. In **Voice note**, tap **Import audio → Choose audio**. Try a local M4A, MP3 or 16-bit PCM WAV up to three hours long. Codec and document provider support vary. The app makes a separate mono WAV and transcribes it on the phone. A cloud file provider may download the source file.
 
 ## Using Essential
 
 [Essential](https://play.google.com/store/apps/details?id=com.nothing.napkin) and [Essential Space](https://play.google.com/store/apps/details?id=com.nothing.ntessentialspace) are separate apps. Nothing [lists audio import](https://nothing.tech/compare-essential-plans) for Essential. Whether the Android app accepts WAV files or lets you import without first pairing Ear (note) is unverified.
 
-Try **Share → Save WAV** with a harmless test sentence. In Essential, look for file import and select the saved copy. If Essential is listed in the Android share sheet, you can also try **Share → Share WAV**. There is no automatic sync. [Nothing's cloud processing](https://nothing.tech/essential-privacy) is separate from local transcription. Get permission before sharing recordings.
+Try **Share → Save WAV** with a harmless test sentence. In Essential, look for file import and select the saved copy. If Essential is listed in the Android share sheet, you can also try **Share → Share WAV**. If Essential lets you export an audio file, you can also try importing that file into Noted for Nothing. There is no automatic sync. [Nothing's cloud processing](https://nothing.tech/essential-privacy) is separate from local transcription. Get permission before sharing recordings.
 
 ## Build from source
 
@@ -60,6 +74,10 @@ The first build downloads dependencies and a [small US English Vosk model](https
 - A user-started [foreground service](https://developer.android.com/develop/background-work/services/fgs/service-types#microphone) writes mono 16 kHz, 16-bit PCM. Interrupted recordings are recovered when possible on the next cold launch. One session runs at a time.
 - Stopping releases the microphone before [Vosk](https://github.com/alphacep/vosk-api) processes the saved WAV. You can defer transcription and retry from the note. Recognition accuracy depends on the room, language, accent and Bluetooth link.
 - The app never requests a privileged call-audio source. See [Android audio sharing](https://developer.android.com/media/platform/sharing-audio-input).
+
+## Other brands are welcome
+
+Compatible Bluetooth earphones from other brands can work, too. There is no manufacturer check. Android must expose a communication device with hands-free (SCO) or LE Audio microphone input. Music playback alone does not establish microphone support. Voice note mode does not select wired or USB microphones.
 
 ## Help test a headset
 

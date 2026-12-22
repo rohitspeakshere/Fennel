@@ -10,10 +10,10 @@ import java.util.concurrent.*;
 
 /** One user-initiated session at a time, visible until the audio or transcript is saved. */
 public final class NoteService extends Service {
-    static final String START = "capture", RETRY = "retry", STOP = "stop", CANCEL = "cancel";
-    static final int IDLE = 0, PREPARING = 1, RECORDING = 2, PROCESSING = 3;
+    static final String START = "capture", RETRY = "retry", IMPORT = "import", STOP = "stop", CANCEL = "cancel";
+    static final int IDLE = 0, PREPARING = 1, RECORDING = 2, PROCESSING = 3, IMPORTING = 4;
     static volatile int state = IDLE, progress, revision;
-    static volatile boolean isVoice = true;
+    static volatile boolean isVoice = true, caseTest;
     static volatile float level;
     static volatile long seconds;
     static volatile String source = "", notice = "";
@@ -32,17 +32,18 @@ public final class NoteService extends Service {
     }
 
     private void foreground(boolean processing) {
+        boolean importing = state == IMPORTING;
         int immutable = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         PendingIntent show = PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class), immutable);
         PendingIntent action = PendingIntent.getService(this, 2,
                 new Intent(this, NoteService.class).setAction(processing ? CANCEL : STOP), immutable);
         Notification n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_signal).setContentIntent(show)
-                .setContentTitle(processing ? "Transcribing on this phone" : getString(R.string.mic_notification, getString(R.string.app_name)))
-                .setContentText(processing ? "Audio saved. You can retry later." : "Tap to see the input and timer.")
+                .setContentTitle(importing ? "Importing audio" : processing ? "Transcribing on this phone" : getString(R.string.mic_notification, getString(R.string.app_name)))
+                .setContentText(importing ? "Preparing an offline copy." : processing ? "Audio saved. You can retry later." : "Tap to see the input and timer.")
                 .setOnlyAlertOnce(true).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE)
                 .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-                .addAction(new Notification.Action.Builder(null, processing ? "Cancel transcription" : "Stop and save", action).build())
+                .addAction(new Notification.Action.Builder(null, importing ? "Cancel import" : processing ? "Cancel transcription" : "Stop and save", action).build())
                 .build();
         int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
         if (processing) type = Build.VERSION.SDK_INT >= 35
@@ -57,7 +58,8 @@ public final class NoteService extends Service {
             if (CANCEL.equals(action)) cancelSpeech = true;
             return START_NOT_STICKY;
         }
-        if (!START.equals(action) && !RETRY.equals(action)) {
+        boolean importing = IMPORT.equals(action);
+        if (!START.equals(action) && !RETRY.equals(action) && !importing) {
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -66,11 +68,13 @@ public final class NoteService extends Service {
         seconds = progress = 0;
         level = 0;
         notice = source = "";
-        isVoice = intent.getIntExtra("device", -1) >= 0;
-        state = PREPARING;
+        int input = intent.getIntExtra("device", -1);
+        isVoice = importing || input >= 0;
+        caseTest = input >= 0 && intent.getBooleanExtra("caseTest", false);
+        state = importing ? IMPORTING : PREPARING;
         boolean retry = RETRY.equals(action);
         try {
-            foreground(retry);
+            foreground(retry || importing);
             worker.execute(() -> session(intent, retry));
         } catch (RuntimeException e) {
             notice = "Could not start. Keep the app open and check microphone permissions.";
@@ -86,11 +90,24 @@ public final class NoteService extends Service {
         try {
             power.acquire(TimeUnit.HOURS.toMillis(4));
             Notes notes = new Notes(getFilesDir());
-            if (retry) {
+            if (IMPORT.equals(request.getAction())) {
+                try {
+                    wav = AudioImport.read(this, notes, request.getData(), () -> cancelSpeech,
+                            percent -> progress = percent);
+                } catch (Exception e) {
+                    notice = "Could not import audio. Try a shorter local M4A, MP3 or PCM WAV and check free space.";
+                    return;
+                }
+                if (wav == null) {
+                    notice = cancelSpeech ? "Import cancelled." : "No audio in this file.";
+                    return;
+                }
+            } else if (retry) {
                 wav = notes.lookup(request.getStringExtra("file"));
             } else {
                 int id = request.getIntExtra("device", -1);
-                File part = notes.create(id >= 0);
+                File part = caseTest ? new File(notes.folder, "case-" + System.currentTimeMillis() + ".part")
+                        : notes.create(id >= 0);
                 if (new StatFs(notes.folder.getPath()).getAvailableBytes() < 110L * 1024 * 1024) {
                     notice = "Free at least 110 MB for recording and transcription.";
                     return;
@@ -108,8 +125,9 @@ public final class NoteService extends Service {
                 if (notice.isEmpty()) notice = "No audio captured.";
                 return;
             }
-            foreground(true);
+            progress = 0;
             state = PROCESSING;
+            foreground(true);
             String text = Speech.run(this, wav, () -> cancelSpeech, percent -> progress = percent);
             if (cancelSpeech || text == null) {
                 note("Audio saved. Open the note to transcribe later.");
@@ -117,7 +135,8 @@ public final class NoteService extends Service {
                 note("No speech recognised. Check the audio in your saved note.");
             } else {
                 Notes.writeText(wav, text);
-                note("Audio and transcript saved on this phone.");
+                note(caseTest ? "Test saved. Play it back to compare the microphones. The transcript cannot confirm which one was active."
+                        : "Audio and transcript saved on this phone.");
             }
         } catch (Exception | LinkageError e) {
             note(wav == null ? "Could not finish saving. Check storage and reopen the app."
