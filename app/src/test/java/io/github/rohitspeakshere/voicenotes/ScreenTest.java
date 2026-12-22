@@ -1,0 +1,59 @@
+package io.github.rohitspeakshere.voicenotes;
+
+import android.app.AlertDialog;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
+import static org.junit.Assert.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "w390dp-h844dp-xxhdpi")
+public class ScreenTest {
+    static TextView find(View view, String phrase) {
+        if (view instanceof TextView t && t.getText().toString().contains(phrase)) return t;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = find(group.getChildAt(i), phrase);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    @Test public void startsIdleAndRequiresMeetingConsent() {
+        try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View content = controller.get().findViewById(android.R.id.content);
+            assertNotNull(find(content, "Record voice note"));
+            assertNotNull(find(content, "Bluetooth earbud mic"));
+            find(content, "Meeting").performClick();
+            assertNotNull(find(content, "Phone microphone"));
+            find(content, "Record meeting").performClick();
+            AlertDialog ask = ShadowAlertDialog.getLatestAlertDialog();
+            assertTrue(ask.isShowing());
+            ask.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+            assertEquals(NoteService.IDLE, NoteService.state);
+        }
+    }
+
+    @Test public void noHeadsetDoesNotStartPhoneMicrophone() {
+        var app = org.robolectric.RuntimeEnvironment.getApplication();
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(
+                android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.BLUETOOTH_CONNECT,
+                android.Manifest.permission.POST_NOTIFICATIONS);
+        try (var activity = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View page = activity.get().findViewById(android.R.id.content);
+            find(page, "Record voice note").performClick();
+            assertNotNull(find(page, "No Bluetooth microphone found"));
+            assertEquals(NoteService.IDLE, NoteService.state);
+            assertNull(org.robolectric.Shadows.shadowOf(app).getNextStartedService());
+        } finally {
+            NoteService.notice = "";
+        }
+    }
+}

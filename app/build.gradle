@@ -1,0 +1,63 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'io.github.rohitspeakshere.voicenotes'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.rohitspeakshere.voicenotes'
+        minSdk 31
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('speech-assets'))
+}
+
+dependencies {
+    implementation 'com.alphacephei:vosk-android:0.3.75@aar'
+    implementation 'net.java.dev.jna:jna:5.18.1@aar'
+    implementation 'androidx.core:core:1.15.0'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// Only the build machine needs network access. Never fetch models from the app.
+def modelName = 'vosk-model-small-en-us-0.15'
+def modelDigest = '30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498'
+def modelZip = layout.buildDirectory.file('speech-assets/english.zip')
+tasks.register('prepareSpeechModel') {
+    inputs.property('sha256', modelDigest)
+    outputs.file(modelZip)
+    doLast {
+        File target = modelZip.get().asFile
+        File cached = new File(gradle.gradleUserHomeDir, "voice-notes/${modelName}.zip")
+        cached.parentFile.mkdirs()
+        target.parentFile.mkdirs()
+        def valid = { File f ->
+            f.exists() && java.security.MessageDigest.getInstance('SHA-256')
+                .digest(f.bytes).encodeHex().toString() == modelDigest
+        }
+        if (!valid(cached)) {
+            if (gradle.startParameter.offline) throw new GradleException("Missing verified model at $cached")
+            def download = new URI("https://alphacephei.com/vosk/models/${modelName}.zip").toURL().openConnection()
+            download.connectTimeout = 30000
+            download.readTimeout = 90000
+            download.inputStream.withCloseable { from -> cached.withOutputStream { it << from } }
+        }
+        if (!valid(cached)) throw new GradleException('Speech model failed SHA-256 verification.')
+        java.nio.file.Files.copy(cached.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'prepareSpeechModel' }
+
+android.testOptions.unitTests {
+    includeAndroidResources = true
+    all { test ->
+        test.systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+        test.maxHeapSize = '1400m'
+    }
+}
+dependencies { testImplementation 'org.robolectric:robolectric:4.14.1' }
