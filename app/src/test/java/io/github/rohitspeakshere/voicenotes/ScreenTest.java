@@ -1,129 +1,229 @@
 package io.github.rohitspeakshere.voicenotes;
 
-import android.app.AlertDialog;
+import static org.junit.Assert.*;
+
+import android.Manifest;
+import android.app.*;
+import android.content.Intent;
+import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import org.junit.Test;
+
+import org.junit.*;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
-import org.robolectric.RobolectricTestRunner;
+import org.robolectric.*;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowAlertDialog;
-import static org.junit.Assert.*;
+import org.robolectric.shadows.*;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "w390dp-h844dp-xxhdpi")
 public class ScreenTest {
     static TextView find(View view, String phrase) {
         if (view instanceof TextView t && t.getText().toString().contains(phrase)) return t;
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = find(group.getChildAt(i), phrase);
+        if (view instanceof ViewGroup g)
+            for (int i = 0; i < g.getChildCount(); i++) {
+                TextView found = find(g.getChildAt(i), phrase);
                 if (found != null) return found;
             }
-        }
         return null;
     }
 
-    @Test public void startsIdleAndRequiresMeetingConsent() {
-        try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
-            View content = controller.get().findViewById(android.R.id.content);
-            String name = controller.get().getApplicationInfo().loadLabel(controller.get().getPackageManager()).toString();
-            assertEquals("Noted for Nothing", name);
-            assertNotNull(find(content, name));
-            assertNotNull(find(content, "Record voice note"));
-            assertNotNull(find(content, "Bluetooth earbud mic"));
-            find(content, "Meeting").performClick();
-            assertNotNull(find(content, "Phone microphone"));
-            find(content, "Record meeting").performClick();
-            AlertDialog ask = ShadowAlertDialog.getLatestAlertDialog();
-            assertTrue(ask.isShowing());
-            ask.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
-            assertEquals(NoteService.IDLE, NoteService.state);
+    static View control(View v, String name) {
+        if (name.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription()))
+            return v;
+        if (v instanceof ViewGroup group)
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = control(group.getChildAt(i), name);
+                if (child != null) return child;
+            }
+        return null;
+    }
+
+    static View page(MainActivity a) {
+        return a.findViewById(android.R.id.content);
+    }
+
+    static View dialog() {
+        return ShadowDialog.getLatestDialog().getWindow().getDecorView();
+    }
+
+    static void grant() {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication())
+                .grantPermissions(
+                        Manifest.permission.RECORD_AUDIO, Manifest.permission.BLUETOOTH_CONNECT);
+    }
+
+    static Intent service() {
+        return Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+    }
+
+    static void button(int b) {
+        ShadowAlertDialog.getLatestAlertDialog().getButton(b).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+    }
+
+    static void select(View page, String name) {
+        control(page, "Choose input").performClick();
+        ((View) find(dialog(), name).getParent().getParent()).performClick();
+    }
+
+    @After
+    public void clean() {
+        NoteService.notice = NoteService.completed = NoteService.source = "";
+        NoteService.state = NoteService.IDLE;
+        NoteService.seconds = 0;
+        NoteService.isVoice = true;
+        NoteService.caseTest = NoteService.paused = false;
+    }
+
+    @Test
+    public void onboardingIsSilentAndRemembersInput() {
+        try (var c = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View p = page(c.get());
+            assertNotNull(find(p, "Noted for Nothing"));
+            assertNotNull(find(p, "Say it now."));
+            assertNull(service());
+            find(p, "Use earphones").performClick();
+            c.recreate();
+            assertNotNull(find(page(c.get()), "Earphones"));
+            assertNull(find(page(c.get()), "Say it now."));
+            assertNull(service());
         }
     }
 
-    @Test public void noHeadsetDoesNotStartPhoneMicrophone() {
-        var app = org.robolectric.RuntimeEnvironment.getApplication();
-        org.robolectric.Shadows.shadowOf(app).grantPermissions(
-                android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.BLUETOOTH_CONNECT,
-                android.Manifest.permission.POST_NOTIFICATIONS);
-        try (var activity = Robolectric.buildActivity(MainActivity.class).setup()) {
-            View page = activity.get().findViewById(android.R.id.content);
-            find(page, "Record voice note").performClick();
-            assertNotNull(find(page, "No Bluetooth microphone found"));
-            assertEquals(NoteService.IDLE, NoteService.state);
-            assertNull(org.robolectric.Shadows.shadowOf(app).getNextStartedService());
-        } finally {
-            NoteService.notice = "";
+    @Test
+    public void phoneVoiceNoteNeedsNoEarbuds() {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication())
+                .grantPermissions(Manifest.permission.RECORD_AUDIO);
+        try (var c = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View p = page(c.get());
+            find(p, "Use phone mic").performClick();
+            control(p, "Record voice note").performClick();
+            Intent request = service();
+            assertEquals(NoteService.START, request.getAction());
+            assertTrue(request.getBooleanExtra("personal", false));
+            assertEquals(-1, request.getIntExtra("device", 0));
         }
     }
 
-    @Test public void caseTestRequiresConfirmationAndBluetooth() {
-        var app = org.robolectric.RuntimeEnvironment.getApplication();
-        org.robolectric.Shadows.shadowOf(app).grantPermissions(
-                android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.BLUETOOTH_CONNECT,
-                android.Manifest.permission.POST_NOTIFICATIONS);
-        try (var activity = Robolectric.buildActivity(MainActivity.class).setup()) {
-            View page = activity.get().findViewById(android.R.id.content);
-            find(page, "Ear (3) case").performClick();
-            AlertDialog ask = ShadowAlertDialog.getLatestAlertDialog();
-            assertTrue(ask.isShowing());
-            assertEquals(NoteService.IDLE, NoteService.state);
-            ask.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-            assertNotNull(find(page, "No Bluetooth microphone found"));
-            assertNull(org.robolectric.Shadows.shadowOf(app).getNextStartedService());
-            find(page, "Meeting").performClick();
-            assertFalse(find(page, "Ear (3) case").isShown());
-        } finally { NoteService.notice = ""; }
+    @Test
+    public void meetingRequiresConsent() {
+        grant();
+        try (var c = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View p = page(c.get());
+            find(p, "Skip").performClick();
+            select(p, "Meeting");
+            control(p, "Record meeting").performClick();
+            button(AlertDialog.BUTTON_NEGATIVE);
+            assertNull(service());
+            control(p, "Record meeting").performClick();
+            button(AlertDialog.BUTTON_POSITIVE);
+            Intent request = service();
+            assertFalse(request.getBooleanExtra("personal", true));
+            assertEquals(-1, request.getIntExtra("device", 0));
+        }
     }
 
-    @Test public void importUsesAnAudioDocumentAndNoMic() {
-        try (var activity = Robolectric.buildActivity(MainActivity.class).setup()) {
-            View page = activity.get().findViewById(android.R.id.content);
-            find(page, "Import audio").performClick();
-            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-            var shadow = org.robolectric.Shadows.shadowOf(activity.get());
-            var pick = shadow.getNextStartedActivityForResult();
-            assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT, pick.intent.getAction());
+    @Test
+    public void noHeadsetDoesNotStartPhoneMic() {
+        grant();
+        try (var c = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View p = page(c.get());
+            find(p, "Use earphones").performClick();
+            control(p, "Record voice note").performClick();
+            assertNotNull(find(p, "No Bluetooth microphone found"));
+            assertNull(service());
+            button(AlertDialog.BUTTON_NEUTRAL);
+            assertNotNull(find(p, "Phone mic"));
+            assertNull(service());
+        }
+    }
+
+    @Test
+    public void caseTestRequiresConfirmationAndBluetooth() {
+        grant();
+        try (var c = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View p = page(c.get());
+            find(p, "Skip").performClick();
+            select(p, "Ear (3) case");
+            assertNull(service());
+            button(AlertDialog.BUTTON_POSITIVE);
+            assertNotNull(find(p, "No Bluetooth microphone found"));
+            assertNull(service());
+        }
+    }
+
+    @Test
+    public void incomingAudioWaitsForPermission() {
+        Uri uri = Uri.parse("content://recorder/take");
+        Intent i =
+                new Intent(Intent.ACTION_SEND)
+                        .setType("audio/mpeg")
+                        .putExtra(Intent.EXTRA_STREAM, uri);
+        try (var c = Robolectric.buildActivity(MainActivity.class, i).setup()) {
+            assertNull(service());
+            button(AlertDialog.BUTTON_POSITIVE);
+            Intent request = service();
+            assertEquals(NoteService.IMPORT, request.getAction());
+            assertEquals(uri, request.getData());
+            assertFalse(request.hasExtra("device"));
+        }
+    }
+
+    @Test
+    public void refusesFileLinksAndNetworkStreams() {
+        for (String link :
+                new String[] {
+                    "file:///tmp/note.wav",
+                    "https://example.com/a.wav",
+                    "content://io.github.rohitspeakshere.voicenotes.files/note"
+                }) {
+            Intent i =
+                    new Intent(Intent.ACTION_SEND)
+                            .setType("audio/wav")
+                            .putExtra(Intent.EXTRA_STREAM, Uri.parse(link));
+            try (var c = Robolectric.buildActivity(MainActivity.class, i).setup()) {
+                assertNull(service());
+                assertNull(ShadowAlertDialog.getLatestAlertDialog());
+            }
+        }
+    }
+
+    @Test
+    public void oldPickerStillWorksWithoutMicrophone() {
+        try (var c = Robolectric.buildActivity(MainActivity.class).setup()) {
+            find(page(c.get()), "Import a recording").performClick();
+            button(AlertDialog.BUTTON_POSITIVE);
+            var pick = Shadows.shadowOf(c.get()).getNextStartedActivityForResult();
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, pick.intent.getAction());
             assertEquals("audio/*", pick.intent.getType());
-            assertEquals(NoteService.IDLE, NoteService.state);
-            android.net.Uri uri = android.net.Uri.parse("content://documents/test");
-            activity.get().onActivityResult(pick.requestCode, -1, new android.content.Intent().setData(uri));
-            var service = org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication())
-                    .getNextStartedService();
-            assertEquals(NoteService.IMPORT, service.getAction());
-            assertEquals(uri, service.getData());
-            assertFalse(service.hasExtra("device"));
+            Uri uri = Uri.parse("content://documents/test");
+            c.get().onActivityResult(pick.requestCode, -1, new Intent().setData(uri));
+            assertEquals(uri, service().getData());
         }
     }
 
-    @Test public void meetingSurvivesActivityPauseAndRecreation() {
-        try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
-            View page = controller.get().findViewById(android.R.id.content);
-            find(page, "Meeting").performClick();
-            assertNotNull(find(page, "face down"));
-            NoteService.state = NoteService.RECORDING;
-            NoteService.isVoice = false;
-            NoteService.source = "Phone microphone";
-            NoteService.seconds = 67;
-            controller.pause().stop().restart().start().resume();
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-            controller.recreate();
-            page = controller.get().findViewById(android.R.id.content);
-            assertNotNull(find(page, "Stop and save"));
-            assertNotNull(find(page, "Phone microphone"));
-            assertNotNull(find(page, "Keep the mics clear"));
-            assertFalse(find(page, "Voice note").isEnabled());
-            assertEquals(NoteService.RECORDING, NoteService.state);
-        } finally {
-            NoteService.state = NoteService.IDLE;
-            NoteService.isVoice = true;
-            NoteService.source = "";
-            NoteService.seconds = 0;
+    @Test
+    public void meetingSurvivesPauseAndRecreation() {
+        NoteService.state = NoteService.RECORDING;
+        NoteService.isVoice = false;
+        NoteService.source = "Phone microphone";
+        NoteService.seconds = 67;
+        try (var c = Robolectric.buildActivity(MainActivity.class).setup()) {
+            c.pause().stop().restart().start().resume();
+            c.recreate();
+            View p = page(c.get());
+            assertNotNull(find(p, "Stop and save"));
+            assertNotNull(find(p, "Phone microphone"));
+            assertNotNull(find(p, "Keep the mics clear"));
+            assertNotNull(control(p, "01:07"));
+            assertNull(control(p, "Record voice note"));
+            find(p, "Pause").performClick();
+            assertEquals("pause", service().getAction());
+            NoteService.paused = true;
+            c.recreate();
+            assertNotNull(find(page(c.get()), "Resume"));
         }
     }
 }

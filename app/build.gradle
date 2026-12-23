@@ -8,51 +8,80 @@ android {
         applicationId 'io.github.rohitspeakshere.voicenotes'
         minSdk 31
         targetSdk 35
-        versionCode 4
-        versionName '0.2.0'
+        versionCode 5
+        versionName '0.3.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('speech-assets'))
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('parakeet'))
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
 
+// Verified release assets live in Gradle's cache. The app itself never downloads a model.
+def runtimeName = 'sherpa-onnx-2.0.4.aar'
+def exportName = 'sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8'
+def fetch = { String release, String name, String digest ->
+    File saved = new File(gradle.gradleUserHomeDir, "voice-notes/${name}")
+    saved.parentFile.mkdirs()
+    def valid = { File f ->
+        if (!f.isFile()) return false
+        def hash = java.security.MessageDigest.getInstance('SHA-256')
+        f.withInputStream { input ->
+            byte[] buf = new byte[65536]
+            int n
+            while ((n = input.read(buf)) != -1) hash.update(buf, 0, n)
+        }
+        return hash.digest().encodeHex().toString() == digest
+    }
+    if (!valid(saved)) {
+        if (gradle.startParameter.offline) throw new GradleException("Missing verified asset at $saved")
+        def download = new URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/${release}/${name}").toURL().openConnection()
+        download.connectTimeout = 30000
+        download.readTimeout = 180000
+        File temp = File.createTempFile('noted-', '.download', saved.parentFile)
+        try {
+            download.inputStream.withCloseable { from -> temp.withOutputStream { it << from } }
+            if (!valid(temp)) throw new GradleException("Checksum failed for $name")
+            java.nio.file.Files.move(temp.toPath(), saved.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            temp.delete()
+        }
+    }
+    return saved
+}
+def runtimeFile = layout.buildDirectory.file("runtime/$runtimeName")
+def nativeLib = tasks.register('prepareSpeechLibrary') {
+    outputs.file(runtimeFile)
+    doLast {
+        File src = fetch('v2.0.4', runtimeName, '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc')
+        File dest = runtimeFile.get().asFile
+        dest.parentFile.mkdirs()
+        java.nio.file.Files.copy(src.toPath(),dest.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+def assetDir = layout.buildDirectory.dir('parakeet')
+tasks.register('prepareSpeechModel') {
+    outputs.dir(assetDir)
+    doLast {
+        File src = fetch('asr-models', "${exportName}.tar.bz2", '17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b')
+        copy {
+            from tarTree(resources.bzip2(src))
+            include "$exportName/model.int8.onnx", "$exportName/tokens.txt"
+            eachFile { path = name }
+            includeEmptyDirs = false
+            into assetDir
+        }
+        if (!new File(assetDir.get().asFile,'model.int8.onnx').isFile()) throw new GradleException("Model unavailable")
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'prepareSpeechModel', nativeLib }
 dependencies {
-    implementation 'com.alphacephei:vosk-android:0.3.75@aar'
-    implementation 'net.java.dev.jna:jna:5.18.1@aar'
+    implementation files(runtimeFile).builtBy(nativeLib)
     implementation 'androidx.core:core:1.15.0'
     testImplementation 'junit:junit:4.13.2'
 }
-
-// Only the build machine needs network access. Never fetch models from the app.
-def modelName = 'vosk-model-small-en-us-0.15'
-def modelDigest = '30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498'
-def modelZip = layout.buildDirectory.file('speech-assets/english.zip')
-tasks.register('prepareSpeechModel') {
-    inputs.property('sha256', modelDigest)
-    outputs.file(modelZip)
-    doLast {
-        File target = modelZip.get().asFile
-        File cached = new File(gradle.gradleUserHomeDir, "voice-notes/${modelName}.zip")
-        cached.parentFile.mkdirs()
-        target.parentFile.mkdirs()
-        def valid = { File f ->
-            f.exists() && java.security.MessageDigest.getInstance('SHA-256')
-                .digest(f.bytes).encodeHex().toString() == modelDigest
-        }
-        if (!valid(cached)) {
-            if (gradle.startParameter.offline) throw new GradleException("Missing verified model at $cached")
-            def download = new URI("https://alphacephei.com/vosk/models/${modelName}.zip").toURL().openConnection()
-            download.connectTimeout = 30000
-            download.readTimeout = 90000
-            download.inputStream.withCloseable { from -> cached.withOutputStream { it << from } }
-        }
-        if (!valid(cached)) throw new GradleException('Speech model failed SHA-256 verification.')
-        java.nio.file.Files.copy(cached.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-    }
-}
-tasks.named('preBuild').configure { dependsOn 'prepareSpeechModel' }
 
 android.testOptions.unitTests {
     includeAndroidResources = true

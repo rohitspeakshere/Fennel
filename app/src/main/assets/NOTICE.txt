@@ -1,13 +1,20 @@
 Noted for Nothing for Android
-An independent project. No affiliation with Nothing Technology.
+Independent fan project. No affiliation with Nothing Technology.
+App code under the MIT License (MIT.txt).
 
-Included under the Apache License, Version 2.0
-• Vosk Android 0.3.75 and English model vosk-model-small-en-us-0.15
-  Alpha Cephei Inc. https://alphacephei.com/vosk/
-• Java Native Access 5.18.1 (Apache 2.0 option)
-  https://github.com/java-native-access/jna
-• AndroidX and related Android dependencies, The Android Open Source Project
-  https://developer.android.com/jetpack/androidx
-• Kotlin runtime, JetBrains https://kotlinlang.org/
+English speech recognition
+Parakeet TDT-CTC 110M by NVIDIA NeMo and Suno.ai
+https://huggingface.co/nvidia/parakeet-tdt_ctc-110m
+Used under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The sherpa-onnx team converted the CTC model to quantized ONNX.
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
+Model and vocabulary used without further modification.
 
-See Apache-2.0.txt for the license terms.
+Apache License, Version 2.0 (Apache-2.0.txt)
+sherpa-onnx 2.0.4 by the sherpa-onnx contributors https://github.com/k2-fsa/sherpa-onnx
+AndroidX by The Android Open Source Project https://developer.android.com/jetpack/androidx
+Kotlin runtime by JetBrains https://kotlinlang.org/
+
+ONNX Runtime by Microsoft, MIT License (ONNX-MIT.txt)
+Manrope by The Manrope Project Authors, SIL Open Font License (Manrope-OFL.txt)
